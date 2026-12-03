@@ -16,7 +16,7 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Setup Java 17
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -28,12 +28,12 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Extract ONS Royal UI v2
+      - name: Extract Fixed ONS Project
         run: |
-          test -s ONS_Royal_UI_v2.zip
+          test -s ONS_Royal_UI_v2_FIXED.zip
 
           mkdir -p /tmp/ons_project
-          unzip -q ONS_Royal_UI_v2.zip -d /tmp/ons_project
+          unzip -q ONS_Royal_UI_v2_FIXED.zip -d /tmp/ons_project
 
           PUBSPEC=$(find /tmp/ons_project -type f -name pubspec.yaml -print -quit)
           test -n "$PUBSPEC"
@@ -66,7 +66,7 @@ jobs:
           test -f lib/main.dart
           grep -q 'ONS Royal Universe' lib/main.dart
 
-      - name: Analyze Flutter App
+      - name: Analyze Flutter Code
         run: flutter analyze lib --no-fatal-infos --no-fatal-warnings
 
       - name: Build Android APK
@@ -78,12 +78,11 @@ jobs:
           test -s "$APK"
           unzip -t "$APK"
           ls -lh "$APK"
-          sha256sum "$APK"
 
-      - name: Upload ONS APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: ONS-Royal-UI-v2-APK
+          name: ONS-Royal-UI-v2-FIXED-APK
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 7
