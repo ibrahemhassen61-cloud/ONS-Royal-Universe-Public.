@@ -1,5 +1,5 @@
 
-name: Build ONS APK
+name: Build ONS Royal APK
 
 on:
   workflow_dispatch:
@@ -16,7 +16,7 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Setup Java
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -28,12 +28,12 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Extract ONS Project
+      - name: Extract ONS Royal UI v2
         run: |
-          test -s ONS_Fixed_Project.zip
+          test -s ONS_Royal_UI_v2.zip
 
           mkdir -p /tmp/ons_project
-          unzip -q ONS_Fixed_Project.zip -d /tmp/ons_project
+          unzip -q ONS_Royal_UI_v2.zip -d /tmp/ons_project
 
           PUBSPEC=$(find /tmp/ons_project -type f -name pubspec.yaml -print -quit)
           test -n "$PUBSPEC"
@@ -53,7 +53,7 @@ jobs:
             --org com.ons \
             .
 
-      - name: Remove Old Test Files
+      - name: Remove Old Tests
         run: |
           rm -rf test
           rm -f analysis_options.yaml
@@ -61,21 +61,20 @@ jobs:
       - name: Install Dependencies
         run: flutter pub get
 
-      - name: Verify ONS Application
+      - name: Verify ONS Source
         run: |
           test -f lib/main.dart
           grep -q 'ONS Royal Universe' lib/main.dart
 
-      - name: Analyze Application
+      - name: Analyze Flutter App
         run: flutter analyze lib --no-fatal-infos --no-fatal-warnings
 
       - name: Build Android APK
         run: flutter build apk --debug
 
-      - name: Verify APK Integrity
+      - name: Verify APK
         run: |
           APK="build/app/outputs/flutter-apk/app-debug.apk"
-
           test -s "$APK"
           unzip -t "$APK"
           ls -lh "$APK"
@@ -84,7 +83,7 @@ jobs:
       - name: Upload ONS APK
         uses: actions/upload-artifact@v4
         with:
-          name: ONS-Royal-Universe-APK
+          name: ONS-Royal-UI-v2-APK
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 7
