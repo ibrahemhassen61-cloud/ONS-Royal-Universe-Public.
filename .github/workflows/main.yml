@@ -9,6 +9,7 @@ on:
 
 jobs:
   build:
+    name: Build Android APK
     runs-on: ubuntu-latest
 
     steps:
@@ -25,6 +26,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          cache: true
 
       - name: Create Android Project
         run: |
@@ -37,11 +39,35 @@ jobs:
       - name: Install Dependencies
         run: flutter pub get
 
-      - name: Analyze Project
+      - name: Analyze Flutter Code
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Clean Build
+        run: flutter clean
+
+      - name: Restore Dependencies
+        run: flutter pub get
 
       - name: Build Android APK
         run: flutter build apk --debug
+
+      - name: Verify APK Integrity
+        run: |
+          APK="build/app/outputs/flutter-apk/app-debug.apk"
+
+          echo "Checking APK file..."
+          test -s "$APK"
+
+          echo "APK size:"
+          ls -lh "$APK"
+
+          echo "Checking ZIP structure..."
+          unzip -t "$APK"
+
+          echo "APK SHA256:"
+          sha256sum "$APK"
+
+          echo "APK integrity check passed."
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -49,4 +75,4 @@ jobs:
           name: ONS-Royal-Universe-APK
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
-          
+          retention-days: 7
