@@ -9,29 +9,70 @@ on:
 
 jobs:
   build:
+    name: Build Android APK
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout Repository
         uses: actions/checkout@v4
+
+      - name: Install Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
 
       - name: Install Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          cache: true
 
       - name: Create Android Project
-        run: flutter create --platforms=android .
+        run: |
+          flutter create \
+            --platforms=android \
+            --project-name ons \
+            --org com.ons \
+            .
 
       - name: Install Dependencies
         run: flutter pub get
 
-      - name: Build APK
+      - name: Analyze Flutter Code
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Clean Build
+        run: flutter clean
+
+      - name: Restore Dependencies
+        run: flutter pub get
+
+      - name: Build Android APK
         run: flutter build apk --debug
+
+      - name: Verify APK Integrity
+        run: |
+          APK="build/app/outputs/flutter-apk/app-debug.apk"
+
+          echo "Checking APK file..."
+          test -s "$APK"
+
+          echo "APK size:"
+          ls -lh "$APK"
+
+          echo "Checking ZIP structure..."
+          unzip -t "$APK"
+
+          echo "APK SHA256:"
+          sha256sum "$APK"
+
+          echo "APK integrity check passed."
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: ONS-APK
+          name: ONS-Royal-Universe-APK
           path: build/app/outputs/flutter-apk/app-debug.apk
-          
+          if-no-files-found: error
+          retention-days: 7
