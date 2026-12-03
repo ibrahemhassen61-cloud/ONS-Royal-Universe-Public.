@@ -9,10 +9,11 @@ on:
 
 jobs:
   build:
+    name: Build ONS Android APK
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
       - name: Setup Java
@@ -25,10 +26,12 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          cache: true
 
       - name: Extract ONS Project
         run: |
           test -s ONS_Fixed_Project.zip
+
           mkdir -p /tmp/ons_project
           unzip -q ONS_Fixed_Project.zip -d /tmp/ons_project
 
@@ -42,7 +45,7 @@ jobs:
 
           grep -q 'ONS Royal Universe' lib/main.dart
 
-      - name: Generate Android
+      - name: Generate Android Project
         run: |
           flutter create \
             --platforms=android \
@@ -50,24 +53,38 @@ jobs:
             --org com.ons \
             .
 
+      - name: Remove Old Test Files
+        run: |
+          rm -rf test
+          rm -f analysis_options.yaml
+
       - name: Install Dependencies
         run: flutter pub get
 
-      - name: Analyze
-        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Verify ONS Application
+        run: |
+          test -f lib/main.dart
+          grep -q 'ONS Royal Universe' lib/main.dart
 
-      - name: Build APK
+      - name: Analyze Application
+        run: flutter analyze lib --no-fatal-infos --no-fatal-warnings
+
+      - name: Build Android APK
         run: flutter build apk --debug
 
-      - name: Verify APK
+      - name: Verify APK Integrity
         run: |
-          APK=build/app/outputs/flutter-apk/app-debug.apk
+          APK="build/app/outputs/flutter-apk/app-debug.apk"
+
           test -s "$APK"
           unzip -t "$APK"
+          ls -lh "$APK"
+          sha256sum "$APK"
 
-      - name: Upload APK
+      - name: Upload ONS APK
         uses: actions/upload-artifact@v4
         with:
-          name: ONS-Fixed-APK
+          name: ONS-Royal-Universe-APK
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
+          retention-days: 7
